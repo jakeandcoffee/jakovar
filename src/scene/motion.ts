@@ -29,6 +29,12 @@ export const motion = {
   /** right-drag orbit around the room: yaw (rad) and elevation (rad, + = above) */
   viewYaw: 0,
   viewEl: 0,
+  /** click-to-open: the character leaps at this panel (world yaw and height) and punches it */
+  strike: null as null | { yaw: number; y: number; started?: boolean; near?: boolean; hit?: boolean },
+  /** called once, the moment the fist meets the glass */
+  onHit: null as null | (() => void),
+  /** camera shake, 0..1, decays on its own */
+  shake: 0,
 }
 
 export const clamp = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v))

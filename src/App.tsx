@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Canvas } from '@react-three/fiber'
 import { projects } from './data/projects'
+import { site } from './data/site'
 import { CameraRig } from './scene/CameraRig'
 import { Gallery } from './scene/Gallery'
 import { Room } from './scene/Room'
 import { CAM_TOP_Y, COLS, slotForProject, slots } from './scene/layout'
-import { clamp, motion } from './scene/motion'
+import { clamp, easeInOut, motion } from './scene/motion'
 import { makePanelArt } from './scene/textures'
-import { Caption, Footer, Header, Intro } from './ui/Overlay'
+import { Caption, Footer, Header, Intro, ScrollNudge } from './ui/Overlay'
 import { ListView } from './ui/ListView'
 import { ProjectPage } from './ui/ProjectPage'
 
@@ -26,6 +27,7 @@ export default function App() {
   const [hovered, setHovered] = useState<number | null>(null)
   const [preview, setPreview] = useState<number | null>(null)
   const [active, setActive] = useState<number | null>(null)
+  const [broken, setBroken] = useState<number | null>(null) // panel the character punched through
   const [projectIdx, setProjectIdx] = useState(0)
   const [listOpen, setListOpen] = useState(false)
   const modeRef = useRef(mode)
@@ -49,6 +51,53 @@ export default function App() {
   }, [])
 
   const interactive = inRoom && mode === 'explore'
+
+  // ── heads-up: the gallery and the character only respond once you've scrolled all the way in ──
+  const [nudge, setNudge] = useState(false)
+  const nudgeTimer = useRef<number | undefined>(undefined)
+  const showNudge = useCallback(() => {
+    if (inRoom || mode !== 'explore' || listOpen) return
+    setNudge(true)
+    clearTimeout(nudgeTimer.current)
+    nudgeTimer.current = window.setTimeout(() => setNudge(false), 3500)
+  }, [inRoom, mode, listOpen])
+  useEffect(() => {
+    if (inRoom) setNudge(false)
+  }, [inRoom])
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (['KeyW', 'KeyA', 'KeyS', 'KeyD'].includes(e.code) && !e.metaKey && !e.ctrlKey && !e.altKey) showNudge()
+    }
+    addEventListener('keydown', onKey)
+    return () => removeEventListener('keydown', onKey)
+  }, [showNudge])
+  // a slow, eased glide down into the room (the browser's own smooth scroll is too quick to enjoy)
+  const scrollIn = useCallback(() => {
+    setNudge(false)
+    const end = document.documentElement.scrollHeight - innerHeight
+    if (reducedMotion) return window.scrollTo(0, end)
+    const start = scrollY
+    const t0 = performance.now()
+    const DURATION = 2800
+    let cancelled = false
+    const stop = () => (cancelled = true)
+    // any wheel / touch / key from the visitor takes over
+    addEventListener('wheel', stop, { once: true, passive: true })
+    addEventListener('touchstart', stop, { once: true, passive: true })
+    addEventListener('keydown', stop, { once: true })
+    const step = (now: number) => {
+      if (cancelled) return
+      const k = Math.min(1, (now - t0) / DURATION)
+      window.scrollTo(0, start + (end - start) * easeInOut(k))
+      if (k < 1) requestAnimationFrame(step)
+      else {
+        removeEventListener('wheel', stop)
+        removeEventListener('touchstart', stop)
+        removeEventListener('keydown', stop)
+      }
+    }
+    requestAnimationFrame(step)
+  }, [reducedMotion])
 
   useEffect(() => {
     motion.walk = interactive && !listOpen
@@ -80,14 +129,43 @@ export default function App() {
       setHovered(null)
       setPreview(null)
       motion.hovering = false
-      motion.flyTarget = 1
-      motion.onArrive = () => {
-        setMode('project')
-        history.pushState({ work: true }, '', hashFor(slots[slot].project))
-      }
       setMode('flying')
+      const flyIn = () => {
+        motion.flyTarget = 1
+        motion.onArrive = () => {
+          setMode('project')
+          history.pushState({ work: true }, '', hashFor(slots[slot].project))
+        }
+      }
+      if (reducedMotion || !site.avatarUrl) return flyIn()
+
+      // the character leaps at the panel and punches it; the glass shatters, then we fly through
+      let done = false
+      const hit = () => {
+        if (done) return
+        done = true
+        motion.onHit = null
+        setBroken(slot)
+        motion.shake = 1
+        // let the shards fly in the close-up, then pop the project up over it
+        window.setTimeout(() => {
+          motion.onArrive = null
+          motion.flyTarget = 1 // the camera settles at the panel behind the page
+          setMode('project')
+          history.pushState({ work: true }, '', hashFor(slots[slot].project))
+        }, 950)
+      }
+      motion.strike = { yaw: motion.flyYaw, y: slots[slot].y }
+      motion.onHit = hit
+      // never get stuck if the character isn't there to take the swing
+      window.setTimeout(() => {
+        if (!done && !motion.strike?.started) {
+          motion.strike = null
+          hit()
+        }
+      }, 1200)
     },
-    [focusSlot],
+    [focusSlot, reducedMotion],
   )
 
   /** Open a project page without the fly-in (list view, deep link, back/forward). */
@@ -113,6 +191,7 @@ export default function App() {
       motion.onLeave = null
       motion.focusSpin = null
       setActive(null)
+      setBroken(null)
       setMode('explore')
     }
   }, [])
@@ -263,7 +342,7 @@ export default function App() {
             shadows="percentage"
           >
             <CameraRig reducedMotion={reducedMotion} />
-            <Gallery art={art} interactive={interactive} hovered={hovered} active={active} onHover={onHover} onSelect={flyTo} />
+            <Gallery art={art} interactive={interactive} hovered={hovered} active={active} broken={broken} onHover={onHover} onSelect={flyTo} onLocked={showNudge} />
             <Room />
           </Canvas>
         )}
@@ -272,6 +351,7 @@ export default function App() {
       <Header />
       <Intro />
       <Footer inRoom={inRoom} onList={() => setListOpen(true)} />
+      <ScrollNudge show={nudge} onGo={scrollIn} />
 
       {art && (
         <>

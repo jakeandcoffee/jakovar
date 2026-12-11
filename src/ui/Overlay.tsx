@@ -109,3 +109,20 @@ export function Caption({ slot, art, onOpen }: CaptionProps) {
     </aside>
   )
 }
+
+/** Top-of-screen heads-up when someone tries the gallery before scrolling into the room. */
+export function ScrollNudge({ show, onGo }: { show: boolean; onGo: () => void }) {
+  return (
+    <div className={`nudge ${show ? 'is-on' : ''}`} role="status" aria-live="polite">
+      {show && (
+        <>
+          <span className="nudge-arrow" aria-hidden="true">↓</span>
+          <span>Scroll all the way down to explore the gallery and the character.</span>
+          <button className="nudge-go" onClick={onGo}>
+            Take me there
+          </button>
+        </>
+      )}
+    </div>
+  )
+}
