@@ -26,8 +26,8 @@ export function StatusLegend() {
 export function Header() {
   return (
     <header className="hud header">
-      <a className="logo serif" href="#" onClick={(e) => { e.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>
-        {site.name}
+      <a className="logo" href="#" aria-label="Jakovar, back to top" onClick={(e) => { e.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>
+        <img src="/brand/jakovar-lockup.svg" alt="Jakovar" />
       </a>
       <nav className="nav">
         <a className="pill" href={site.links.linkedin} target="_blank" rel="noreferrer">LinkedIn</a>

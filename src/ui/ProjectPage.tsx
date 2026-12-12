@@ -34,7 +34,7 @@ export function ProjectPage({ open, index, art, onBack, onGo }: Props) {
           </svg>
           Back to the room
         </button>
-        <div className="logo serif">{site.name}</div>
+        <div className="logo"><img src="/brand/jakovar-lockup.svg" alt="Jakovar" /></div>
         <a className="pill pill-accent" href={site.links.contact}>Let's talk</a>
       </header>
 

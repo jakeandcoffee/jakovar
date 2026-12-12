@@ -54,6 +54,8 @@ body[data-mode='project'] .hud { visibility: hidden; }
 body[data-mode='flying'] .hud { opacity: 0; transition: opacity 0.35s; }
 .header { top: 0; padding-top: 28px; }
 .logo { font-family: 'Instrument Serif', Georgia, serif; font-size: 28px; letter-spacing: -0.3px; text-decoration: none; color: #fff; text-shadow: 0 0 18px rgba(120, 170, 255, 0.4); }
+.logo img { display: block; height: 44px; width: auto; filter: drop-shadow(0 0 16px rgba(120, 170, 255, 0.35)); }
+.project-header .logo img { filter: none; }
 .nav { display: flex; gap: 12px; }
 .footer { bottom: 0; padding-bottom: 28px; }
 .hint { display: inline-flex; align-items: center; gap: 10px; font-size: 13px; color: rgba(232, 238, 247, 0.82); text-shadow: 0 1px 8px rgba(0, 0, 0, 0.5); }
